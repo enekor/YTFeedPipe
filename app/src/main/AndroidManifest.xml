@@ -11,11 +11,12 @@
 
     <!-- Necesario en Android 11+ para encontrar NewPipe; inofensivo en Android 7 -->
     <queries>
+        <package android:name="app.rvx.android.youtube" />
         <package android:name="org.schabi.newpipe" />
     </queries>
 
     <application
-        android:label="YT Feed → NewPipe"
+        android:label="YT Feed → RVX"
         android:icon="@drawable/ic_launcher"
         android:largeHeap="true"
         android:allowBackup="false"

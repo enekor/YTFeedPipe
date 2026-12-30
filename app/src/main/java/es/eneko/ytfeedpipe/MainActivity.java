@@ -35,7 +35,8 @@ import java.util.regex.Pattern;
 public class MainActivity extends Activity {
 
     private static final String HOME = "https://m.youtube.com/";
-    private static final String NEWPIPE = "org.schabi.newpipe";
+    // Orden de preferencia: YouTube ReVanced Extended (RVX) y, si no está, NewPipe.
+    private static final String[] PLAYERS = {"app.rvx.android.youtube", "org.schabi.newpipe"};
 
     // UA de Chrome móvil normal (sin "; wv") para que Google permita iniciar sesión.
     private static final String UA =
@@ -91,7 +92,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void open(final String url) {
-            runOnUiThread(() -> openInNewPipe(url));
+            runOnUiThread(() -> openInPlayer(url));
         }
     }
 
@@ -123,7 +124,7 @@ public class MainActivity extends Activity {
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             if (isVideo(url)) {
-                openInNewPipe(url);
+                openInPlayer(url);
                 if (v.canGoBack()) v.goBack(); else v.loadUrl(HOME);
             }
         }
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
     /** true = navegación consumida. */
     private boolean handleNav(String url) {
         if (isVideo(url)) {
-            openInNewPipe(url);
+            openInPlayer(url);
             return true;
         }
         Uri u = Uri.parse(url);
@@ -162,7 +163,7 @@ public class MainActivity extends Activity {
                 && ID_PATTERN.matcher(url).find();
     }
 
-    private void openInNewPipe(String url) {
+    private void openInPlayer(String url) {
         long now = SystemClock.elapsedRealtime();
         if (now - lastLaunch < 1500) return; // evita doble apertura (click + pushState)
         lastLaunch = now;
@@ -172,15 +173,17 @@ public class MainActivity extends Activity {
         Uri target = Uri.parse("https://www.youtube.com/watch?v=" + m.group(1));
 
         Intent i = new Intent(Intent.ACTION_VIEW, target);
-        i.setPackage(NEWPIPE);
-        try {
-            startActivity(i);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "NewPipe no encontrado", Toast.LENGTH_SHORT).show();
-            i.setPackage(null);
-            try { startActivity(Intent.createChooser(i, "Abrir con")); }
-            catch (ActivityNotFoundException ignored) { }
+        for (String pkg : PLAYERS) {
+            i.setPackage(pkg);
+            try {
+                startActivity(i);
+                return;
+            } catch (ActivityNotFoundException ignored) { }
         }
+        Toast.makeText(this, "Ni RVX ni NewPipe encontrados", Toast.LENGTH_SHORT).show();
+        i.setPackage(null);
+        try { startActivity(Intent.createChooser(i, "Abrir con")); }
+        catch (ActivityNotFoundException ignored) { }
     }
 
     private int dp(int v) {

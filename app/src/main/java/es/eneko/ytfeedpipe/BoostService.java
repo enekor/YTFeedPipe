@@ -37,7 +37,7 @@ public class BoostService extends Service {
     public static final int MAX_PERCENT = 400;   // +12 dB
 
     private static final String ACTION_STOP = "es.eneko.ytfeedpipe.BOOST_STOP";
-    private static final String NEWPIPE_PREFIX = "org.schabi.newpipe";
+    private static final String[] PLAYER_PREFIXES = {"app.rvx.android.youtube", "org.schabi.newpipe"};
     private static final String CHANNEL = "boost";
     private static final int NOTIF_ID = 1;
 
@@ -54,7 +54,7 @@ public class BoostService extends Service {
         public void onReceive(Context c, Intent i) {
             String pkg = i.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME);
             int session = i.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, -1);
-            if (pkg == null || !pkg.startsWith(NEWPIPE_PREFIX) || session <= 0) return;
+            if (pkg == null || !isPlayer(pkg) || session <= 0) return;
 
             if (AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction())) {
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -171,8 +171,8 @@ public class BoostService extends Service {
                     : "Activo en todo el sistema (" + percent + "%)";
         } else {
             status = effects.isEmpty()
-                    ? "Esperando a que NewPipe reproduzca…"
-                    : "Enganchado a NewPipe (" + percent + "%)";
+                    ? "Esperando a que el reproductor empiece…"
+                    : "Enganchado al reproductor (" + percent + "%)";
         }
     }
 
@@ -225,5 +225,10 @@ public class BoostService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    private static boolean isPlayer(String pkg) {
+        for (String p : PLAYER_PREFIXES) if (pkg.startsWith(p)) return true;
+        return false;
     }
 }
